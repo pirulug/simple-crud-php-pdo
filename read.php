@@ -4,79 +4,88 @@
  * Project: simple-crud-php-pdo
  * Description:
  *  - Main dashboard of the CRUD application (READ operation).
- *  - Fetches and displays all user records from the database in descending order of ID.
+ *  - Fetches all user records from the "users" table ordered from newest to oldest
+ *    and renders them in an HTML table.
  *
- * PHP functions and structures used:
- * - include_once: https://www.php.net/manual/en/function.include-once.php
+ * PHP functions and methods used:
+ * - require_once: https://www.php.net/manual/en/function.require-once.php
  * - PDO::prepare: https://www.php.net/manual/en/pdo.prepare.php
  * - PDOStatement::execute: https://www.php.net/manual/en/pdostatement.execute.php
  * - PDOStatement::fetchAll: https://www.php.net/manual/en/pdostatement.fetchall.php
+ * - htmlspecialchars: https://www.php.net/manual/en/function.htmlspecialchars.php
  */
 
-// Include the database configuration file to establish the PDO connection ($dbConn)
-include_once("connection.php");
+// Load the database connection ($dbConn); stops execution if connection.php is missing
+require_once "connection.php";
 
-// Formulate the SQL query to select all records from the "users" table ordered by the newest first
+// SQL query to retrieve all users, showing the most recently added records first
 $query = "SELECT * FROM users ORDER BY id DESC";
 
-// Prepare the SQL statement to prevent SQL injection
+// Prepare the SQL statement using PDO
 $stmt = $dbConn->prepare($query);
 
-// Execute the prepared statement
+// Execute the prepared statement against the database
 $stmt->execute();
 
-// Retrieve all records as objects (FETCH_OBJ)
+// Fetch all matching rows as an array of PHP objects (access columns via $user->column)
 $users = $stmt->fetchAll(PDO::FETCH_OBJ);
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>User Directory (Read)</title>
-</head>
-<body>
+  <head>
+    <meta charset="UTF-8">
+    <title>User Directory (Read)</title>
+  </head>
+  <body>
 
-  <!-- Link to the CREATE form -->
-  <a href="create.php">Add New User</a>
-  <br><br>
+    <!-- Navigation link to the CREATE page -->
+    <a href="create.php">Add New User</a>
+    <br>
+    <br>
 
-  <!-- Table to display the list of users -->
-  <table width="80%" border="0">
+    <!-- Table displaying all user records retrieved from the database -->
+    <table width="80%" border="0">
 
-    <!-- Table header -->
-    <tr bgcolor="#CCCCCC">
-      <td>Name</td>
-      <td>Age</td>
-      <td>Email</td>
-      <td>Actions</td>
-    </tr>
-
-    <?php
-    /**
-     * Loop through the retrieved users array.
-     * Each $user represents a row in the "users" table as an object.
-     *
-     * Official documentation:
-     * - foreach: https://www.php.net/manual/en/control-structures.foreach.php
-     */
-    foreach ($users as $user):
-    ?>
-      <tr>
-        <!-- Access properties of the user object -->
-        <td><?= $user->name ?></td>
-        <td><?= $user->age ?></td>
-        <td><?= $user->email ?></td>
-
-        <!-- CRUD Actions: Update and Delete -->
-        <td>
-          <a href="update.php?id=<?= $user->id ?>">Edit</a> |
-          <a href="delete.php?id=<?= $user->id ?>" onClick="return confirm('Are you sure you want to delete this record?')">Delete</a>
-        </td>
+      <!-- Table column headers -->
+      <tr bgcolor="#CCCCCC">
+        <td>Name</td>
+        <td>Age</td>
+        <td>Email</td>
+        <td>Actions</td>
       </tr>
-    <?php endforeach; ?>
 
-  </table>
+      <?php if (empty($users)): ?>
+        <!-- Fallback row displayed when the users table has no records -->
+        <tr>
+          <td colspan="4">No users found.</td>
+        </tr>
+      <?php else: ?>
+        <?php
+        /**
+         * Iterate through every user object in the $users array.
+         * htmlspecialchars() escapes special HTML characters to prevent XSS attacks.
+         *
+         * Official documentation:
+         * - foreach: https://www.php.net/manual/en/control-structures.foreach.php
+         */
+        foreach ($users as $user):
+        ?>
+          <tr>
+            <!-- Display each column safely escaped for HTML output -->
+            <td><?= htmlspecialchars($user->name, ENT_QUOTES, "UTF-8") ?></td>
+            <td><?= htmlspecialchars((string) $user->age, ENT_QUOTES, "UTF-8") ?></td>
+            <td><?= htmlspecialchars($user->email, ENT_QUOTES, "UTF-8") ?></td>
 
-</body>
+            <!-- CRUD action links passing the user's unique ID via URL query string (?id=...) -->
+            <td>
+              <a href="update.php?id=<?= (int) $user->id ?>">Edit</a> |
+              <a href="delete.php?id=<?= (int) $user->id ?>" onclick="return confirm('Are you sure you want to delete this record?')">Delete</a>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+      <?php endif; ?>
+
+    </table>
+
+  </body>
 </html>

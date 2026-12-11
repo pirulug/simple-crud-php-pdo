@@ -1,16 +1,18 @@
 <?php
 /**
  * index.php
+ * Project: simple-crud-php-pdo
+ * Description:
+ *  - Application entry point.
+ *  - Automatically redirects visitors to read.php (the main user directory).
  *
- * Redirects the user automatically to read.php (the main dashboard of our CRUD).
- * We use the "header()" function to send a raw HTTP header for the redirect,
- * and "exit" to terminate the current script execution immediately.
- *
- * Official documentation links:
- * - header(): https://www.php.net/manual/en/function.header.php
+ * PHP functions used:
+ * - header: https://www.php.net/manual/en/function.header.php
  * - exit: https://www.php.net/manual/en/function.exit.php
  */
 
+// Send an HTTP Location header telling the browser to navigate to read.php
 header("Location: read.php");
-exit;
-?>
+
+// Stop executing the script immediately after sending the redirect header
+exit();
